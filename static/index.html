@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>映造 · 图视频工作室</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@500;600&family=Sora:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/app.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>映造</h1>
+      <span>Atelier</span>
+    </div>
+    <div class="kind" role="radiogroup" aria-label="工作台">
+      <label><input type="radio" name="kind" value="image" checked /> IMAGE</label>
+      <label><input type="radio" name="kind" value="video" /> VIDEO</label>
+      <label><input type="radio" name="kind" value="chat" /> CHAT</label>
+    </div>
+  </header>
+
+  <div class="workspace" id="studio">
+    <form class="console" id="form">
+      <label class="field">
+        <span>镜头说明</span>
+        <textarea id="prompt" required placeholder="主体、场景、风格、光照、构图"></textarea>
+      </label>
+
+      <div class="field">
+        <span>参考图</span>
+        <div class="drop" id="drop" role="button" tabindex="0">
+          <p>拖入或点击添加参考图</p>
+          <div class="thumbs" id="thumbs"></div>
+        </div>
+        <input id="files" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden />
+        <input class="urls" id="image_urls" type="text" placeholder="公网图片 URL，空格或逗号分隔" />
+      </div>
+
+      <div class="field" id="imageSizes">
+        <span>清晰度</span>
+        <div class="pills" role="radiogroup" aria-label="清晰度">
+          <label><input type="radio" name="size" value="1K" checked /> 1K</label>
+          <label><input type="radio" name="size" value="2K" /> 2K</label>
+          <label><input type="radio" name="size" value="3K" /> 3K</label>
+          <label><input type="radio" name="size" value="4K" /> 4K</label>
+        </div>
+      </div>
+
+      <div class="field">
+        <span>画幅</span>
+        <div class="ratios" role="radiogroup" aria-label="画幅">
+          <label data-r="16:9"><input type="radio" name="ratio" value="16:9" checked /><i class="shape"></i>16:9</label>
+          <label data-r="1:1"><input type="radio" name="ratio" value="1:1" /><i class="shape"></i>1:1</label>
+          <label data-r="9:16"><input type="radio" name="ratio" value="9:16" /><i class="shape"></i>9:16</label>
+          <label data-r="4:3"><input type="radio" name="ratio" value="4:3" /><i class="shape"></i>4:3</label>
+          <label data-r="3:4"><input type="radio" name="ratio" value="3:4" /><i class="shape"></i>3:4</label>
+          <label data-r="3:2" data-image-only><input type="radio" name="ratio" value="3:2" /><i class="shape"></i>3:2</label>
+          <label data-r="2:3" data-image-only><input type="radio" name="ratio" value="2:3" /><i class="shape"></i>2:3</label>
+          <label data-r="21:9" data-image-only><input type="radio" name="ratio" value="21:9" /><i class="shape"></i>21:9</label>
+        </div>
+      </div>
+
+      <div class="field" id="videoDur" hidden>
+        <span>时长</span>
+        <div class="pills" role="radiogroup" aria-label="时长">
+          <label><input type="radio" name="duration" value="3" /> 3s</label>
+          <label><input type="radio" name="duration" value="5" checked /> 5s</label>
+          <label><input type="radio" name="duration" value="10" /> 10s</label>
+          <label><input type="radio" name="duration" value="18" /> 18s</label>
+        </div>
+      </div>
+
+      <div class="actions">
+        <p class="mode" id="mode">文生图</p>
+        <button class="generate" type="submit" id="generate">生成</button>
+      </div>
+    </form>
+
+    <section class="screening">
+      <div class="gate" id="gate" data-ratio="16:9">
+        <div class="sprockets" aria-hidden="true"></div>
+        <div class="frame">
+          <div class="stage" id="stage">
+            <div class="empty" id="empty">
+              <h2>写下镜头，片门等候。</h2>
+              <p>生成结果会落在这里，并保存到本机。</p>
+            </div>
+            <div class="iris" aria-hidden="true"></div>
+            <img id="previewImg" alt="生成图片" hidden />
+            <video id="previewVideo" controls playsinline hidden></video>
+          </div>
+        </div>
+        <div class="sprockets" aria-hidden="true"></div>
+      </div>
+      <div class="meta">
+        <span id="status">agnes-image-2.1-flash</span>
+        <a id="download" hidden href="#" download>下载</a>
+      </div>
+      <p class="err" id="err" hidden></p>
+      <div class="gallery" id="gallery" aria-label="本机作品"></div>
+    </section>
+  </div>
+  <div class="chatdesk" id="chatdesk" hidden>
+    <aside class="chat-side">
+      <button type="button" class="chat-new" id="chatNew">新对话</button>
+      <p class="chat-hist-label">历史记录</p>
+      <div class="chat-list" id="chatList"></div>
+    </aside>
+    <section class="chat-main is-empty" id="chatMain">
+      <div class="chat-hero" id="chatHero">
+        <div class="chat-model-wrap">
+          <button type="button" class="chat-model" id="chatModelBtn" aria-expanded="false" aria-haspopup="listbox">Agnes 2.5 Flash</button>
+          <ul class="chat-models" id="chatModels" hidden role="listbox"></ul>
+        </div>
+        <p id="chatBlurb">读图、改稿、多轮对话</p>
+      </div>
+      <div class="chat-log" id="chatLog" hidden></div>
+      <div class="chat-composer">
+        <div class="chat-box" id="chatBox">
+          <div class="chat-thumbs" id="chatThumbs"></div>
+          <textarea id="chatInput" rows="3" placeholder="想做什么，尽管说，Shift + Enter 换行"></textarea>
+          <div class="chat-tools">
+            <button type="button" class="chat-chip" id="chatThink" aria-pressed="false">思考</button>
+            <button type="button" class="chat-chip" id="chatAttachBtn">附图</button>
+            <button type="button" class="chat-send" id="chatSend" aria-label="发送">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.4 20.6 21 12 3.4 3.4 3 10.7 15 12 3 13.3z" /></svg>
+            </button>
+          </div>
+        </div>
+        <p class="chat-err" id="chatErr" hidden></p>
+        <div class="chat-hints" id="chatHints">
+          <button type="button">读这张参考图</button>
+          <button type="button">写一条镜头说明</button>
+          <button type="button">把提示词写得更具体</button>
+          <button type="button">分析构图和光线</button>
+        </div>
+      </div>
+    </section>
+  </div>
+  <input id="chatFiles" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden />
+  <script src="/static/app.js"></script>
+</body>
+</html>

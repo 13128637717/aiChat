@@ -1,0 +1,6 @@
+.env
+output/
+chats/
+__pycache__/
+.venv/
+*.pyc
